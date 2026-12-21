@@ -39,8 +39,8 @@ Lightest passing tube: 10 x 0.5 mm, 12.6 g
 ```
 
 **Takeaway:** for buckling, diameter beats wall thickness. The 10 × 0.5 tube passes at 12.6 g, while
-the 8 × 1.0 tube is heavier (18.5 g) and still fails, because second moment of area grows with
-the diameter to the fourth power.
+the 8 × 1.0 tube is heavier (18.5 g) and still fails, because for a thin tube the second moment of area
+grows roughly with diameter cubed (I ≈ π d³ t / 8) while mass grows only linearly with diameter.
 
 ## Theory
 
