@@ -58,15 +58,20 @@ def stats(comps, mode, n):
 def report(comps, mode, cog, mc, mean, cov, d):
     sig = np.sqrt(np.diag(cov))
     wc = cu.worst_case(comps, mode)
+    a_mean = cu.analytical_mean(comps, mode) * 1e3
+    a_sig = cu.analytical_sigma(comps, mode) * 1e3
     total = sum(c.mass for c in comps)
     print(f"MinXSS 3U: {len(comps)} subsystems, {total*1e3:.1f} g (paper Table 1), mass model: {mode}\n")
     print(f"{'Component':<34}{'Mass (g)':>9}{'Margin':>8}{'x':>6}{'y':>6}{'z':>6}  (mm)")
     for c in comps:
         x, y, z = (v * 1e3 for v in c.position)
         print(f"{c.name:<34}{c.mass*1e3:>9.1f}{c.margin:>8.0%}{x:>6.0f}{y:>6.0f}{z:>6.0f}")
-    print(f"\n{'Axis':<5}{'Nominal':>9}{'MC mean':>9}{'MC ±3σ':>8}{'Worst case range':>22}{'CDS limit':>11}")
+    print(f"\n{'Axis':<5}{'Nominal':>9}{'Analytical mean ±3σ':>22}{'MC mean':>9}{'MC ±3σ':>8}"
+          f"{'MC 99.73 % range':>22}{'Worst case range':>22}{'CDS limit':>11}")
     for k, a in enumerate("xyz"):
-        print(f"{a.upper():<5}{cog[k]:>+9.2f}{mean[k]:>+9.2f}{3*sig[k]:>8.2f}"
+        lo, hi = np.percentile(mc[:, k], [0.135, 99.865])
+        print(f"{a.upper():<5}{cog[k]:>+9.2f}{a_mean[k]:>+14.2f} ±{3*a_sig[k]:>5.2f}{mean[k]:>+9.2f}{3*sig[k]:>8.2f}"
+              f"{lo:>+11.2f} to {hi:>+6.2f}"
               f"{wc[a][0]*1e3:>+11.2f} to {wc[a][1]*1e3:>+6.2f}{CG_LIMIT[k]:>9.0f}")
     out = cu.probability_outside(mc / 1e3, (0, 0, 0), CG_LIMIT / 1e3)
     print(f"\nInside the 3σ ellipsoid: {np.mean(d <= 3):.1%} of samples "

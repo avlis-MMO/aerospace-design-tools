@@ -115,10 +115,10 @@ are **estimated** from its layout description, and margins are set as if at PDR 
 10 % CU heritage boards, 20 % new designs). Envelope and CoG limits from CDS Rev 14.1 (3U).
 
 ```
-Axis   Nominal  MC mean  MC ±3σ      Worst case range  CDS limit
-X        +4.73    +4.73    0.47      +3.93 to  +5.53       20
-Y        -0.85    -0.85    0.43      -1.44 to  -0.32       20
-Z       -19.93   -19.93    3.82     -26.64 to -13.43       70
+Axis   Nominal   Analytical mean ±3σ  MC mean  MC ±3σ      MC 99.73 % range      Worst case range  CDS limit
+X        +4.73         +4.73 ± 0.47    +4.73    0.47      +4.25 to  +5.18      +3.93 to  +5.53       20
+Y        -0.85         -0.85 ± 0.43    -0.85    0.43      -1.27 to  -0.42      -1.44 to  -0.32       20
+Z       -19.93        -19.93 ± 3.83   -19.93    3.82     -23.79 to -16.19     -26.64 to -13.43       70
 
 Inside the 3σ ellipsoid: 97.0% of samples (theory for 3D normal: 97.1%)
 ```
