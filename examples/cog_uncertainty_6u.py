@@ -27,7 +27,7 @@ DEFAULT_CSV = HERE / "data" / "cubesat_6u_components.csv"
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("csv", nargs="?", default=DEFAULT_CSV, help="components CSV")
-    ap.add_argument("--mode", choices=["symmetric", "growth"], default="symmetric")
+    ap.add_argument("--mode", choices=["symmetric", "uniform", "growth"], default="symmetric")
     ap.add_argument("--n", type=int, default=100_000, help="Monte Carlo samples")
     ap.add_argument("--req", type=float, nargs=3, default=(20, 20, 45),
                     metavar=("X", "Y", "Z"), help="allowed CoG offset from origin, mm")
@@ -59,7 +59,7 @@ def main() -> None:
     p = np.array([c.position for c in comps])
     marg = np.array([c.margin for c in comps])
     tol = np.array([c.tol for c in comps])
-    sm = marg * m / 3 if args.mode == "symmetric" else marg * m / np.sqrt(12)
+    sm = {"symmetric": marg * m / 3, "uniform": marg * m / np.sqrt(3), "growth": marg * m / np.sqrt(12)}[args.mode]
     contrib = ((p - cog) / total) ** 2 * sm[:, None] ** 2 + (m / total)[:, None] ** 2 * (tol / 3) ** 2
     share = contrib / contrib.sum(0)
     print("\nBiggest contributors to the CoG uncertainty (share of variance):")

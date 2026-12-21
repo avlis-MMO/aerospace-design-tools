@@ -107,6 +107,28 @@ Biggest contributors to the CoG uncertainty (share of variance):
 
 Use your own parts list: `python -m examples.cog_uncertainty_6u my_parts.csv --mode growth --req 20 20 45`
 
+### 6. 3D CoG cloud of a real CubeSat: MinXSS 3U (`cog_3d_minxss`)
+
+Component CoGs stay fixed (as placed in CAD), only the masses vary within their margins. Masses
+come from the MinXSS paper (Mason et al., *J. Spacecraft and Rockets*, 2016, Table 1); positions
+are **estimated** from its layout description, and margins are set as if at PDR (5 % flown COTS,
+10 % CU heritage boards, 20 % new designs). Envelope and CoG limits from CDS Rev 14.1 (3U).
+
+```
+Axis   Nominal  MC mean  MC ±3σ      Worst case range  CDS limit
+X        +4.73    +4.73    0.47      +3.93 to  +5.53       20
+Y        -0.85    -0.85    0.43      -1.44 to  -0.32       20
+Z       -19.93   -19.93    3.82     -26.64 to -13.43       70
+
+Inside the 3σ ellipsoid: 97.0% of samples (theory for 3D normal: 97.1%)
+```
+
+![MinXSS CoG cloud](docs/minxss_cog_3d.png)
+
+The cloud is a thin needle along Z: the components are spread along the long axis, so mass
+changes move the CoG mostly along it. `docs/minxss_cog_3d.html` is an interactive version
+(rotate and zoom in a browser).
+
 ## Hand calculations before FEA
 
 These tools are for the stage before a finite element model, and for checking one afterwards:
@@ -137,7 +159,7 @@ These tools are for the stage before a finite element model, and for checking on
 
 ```bash
 pip install -r requirements.txt
-python -m pytest            # 23 tests
+python -m pytest            # 24 tests
 python -m examples.cubesat_strut
 ```
 
@@ -145,6 +167,7 @@ python -m examples.cubesat_strut
 
 - ECSS-E-ST-32-10C Rev.2, *Structural factors of safety for spaceflight hardware*
 - ECSS-E-HB-32-23A, *Threaded fasteners handbook*; VDI 2230 Part 1
+- Mason et al., *MinXSS: A Science-Oriented, University 3U CubeSat*, JSR 53(2), 2016 (arXiv:1508.05354)
 - JCGM 100 (GUM) and JCGM 101, *Propagation of distributions using a Monte Carlo method*
 - ESA, *Margin philosophy for science assessment studies*; CubeSat Design Specification rev 14
 - Bruhn, *Analysis and Design of Flight Vehicle Structures*; Roark's *Formulas for Stress and Strain*

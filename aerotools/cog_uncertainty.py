@@ -29,6 +29,8 @@ Three ways to bound how far the CoG can move:
 Mass uncertainty model (choose one):
 - "symmetric": mass ~ Normal(m, sigma), with 3 sigma = margin x m. The margin is a
                +/- 3 sigma estimate of how wrong the mass may be.
+- "uniform":   mass ~ Uniform(m (1 - margin), m (1 + margin)). Any value inside +/- margin
+               is equally likely; the margin is a hard bound.
 - "growth":    mass ~ Uniform(m, m (1 + margin)). Masses only grow, as they usually do
                in practice. This moves the mean CoG, not just the spread.
 Position:      each axis ~ Normal(p, sigma), with 3 sigma = tolerance.
@@ -90,11 +92,11 @@ def nominal_cog(components) -> np.ndarray:
 def mass_bounds(components, mode: str = "symmetric") -> tuple:
     """(min, max) mass of each component under the chosen model."""
     m, _, margin, _ = _arrays(components)
-    if mode == "symmetric":
+    if mode in ("symmetric", "uniform"):
         return m * (1 - margin), m * (1 + margin)
     if mode == "growth":
         return m, m * (1 + margin)
-    raise ValueError("mode must be 'symmetric' or 'growth'")
+    raise ValueError("mode must be 'symmetric', 'uniform' or 'growth'")
 
 
 def worst_case(components, mode: str = "symmetric") -> dict:
@@ -127,12 +129,12 @@ def analytical_mean(components, mode: str = "symmetric") -> np.ndarray:
         E[X] ~ sum(E[m_i] x_i) / sum(E[m_i]),   E[m_i] = m_i (1 + margin_i / 2)
     """
     m, p, margin, _ = _arrays(components)
-    if mode == "symmetric":
+    if mode in ("symmetric", "uniform"):
         expected = m
     elif mode == "growth":
         expected = m * (1 + margin / 2)
     else:
-        raise ValueError("mode must be 'symmetric' or 'growth'")
+        raise ValueError("mode must be 'symmetric', 'uniform' or 'growth'")
     return expected @ p / expected.sum()
 
 
@@ -141,10 +143,12 @@ def analytical_sigma(components, mode: str = "symmetric") -> np.ndarray:
     m, p, margin, tol = _arrays(components)
     if mode == "symmetric":
         sigma_m = margin * m / 3
+    elif mode == "uniform":
+        sigma_m = margin * m / np.sqrt(3)  # std of a uniform distribution of half-width margin*m
     elif mode == "growth":
         sigma_m = margin * m / np.sqrt(12)  # std of a uniform distribution of width margin*m
     else:
-        raise ValueError("mode must be 'symmetric' or 'growth'")
+        raise ValueError("mode must be 'symmetric', 'uniform' or 'growth'")
     big_m = m.sum()
     cog = m @ p / big_m
     sigma_x = tol / 3
@@ -159,10 +163,12 @@ def monte_carlo(components, n: int = 100_000, mode: str = "symmetric", seed: int
     if mode == "symmetric":
         masses = rng.normal(m, margin * m / 3, size=(n, m.size))
         masses = np.clip(masses, 1e-9, None)  # a 3-sigma = 20 % model never reaches 0, but stay safe
+    elif mode == "uniform":
+        masses = rng.uniform(m * (1 - margin), m * (1 + margin), size=(n, m.size))
     elif mode == "growth":
         masses = rng.uniform(m, m * (1 + margin), size=(n, m.size))
     else:
-        raise ValueError("mode must be 'symmetric' or 'growth'")
+        raise ValueError("mode must be 'symmetric', 'uniform' or 'growth'")
     pos = rng.normal(p, tol / 3, size=(n, *p.shape))
     return np.einsum("nc,nck->nk", masses, pos) / masses.sum(1, keepdims=True)
 

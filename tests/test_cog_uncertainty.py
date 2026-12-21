@@ -55,3 +55,12 @@ def test_csv_loads_example():
     assert len(comps) == 13
     harness = next(c for c in comps if c.name == "Harness")
     assert harness.margin == pytest.approx(0.15)  # margin_pct overrides maturity
+
+
+def test_uniform_mode_matches_monte_carlo():
+    comps = two_parts(margin=0.1)
+    sig = cu.analytical_sigma(comps, "uniform")
+    mc = cu.monte_carlo(comps, 200_000, "uniform", seed=6)
+    assert mc.std(0)[0] == pytest.approx(sig[0], rel=0.03)
+    wc = cu.worst_case(comps, "uniform")
+    assert wc["x"][0] <= mc[:, 0].min() and mc[:, 0].max() <= wc["x"][1]

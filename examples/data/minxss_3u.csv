@@ -1,0 +1,9 @@
+name,subsystem,mass_kg,maturity,margin_pct,x_mm,y_mm,z_mm,pos_tol_mm,volume_cm3
+Amptek X123-SDD spectrometer,payload,0.3236,off-the-shelf,,20,15,100,0,175
+AstroDev Lithium-1 UHF radio,comms,0.1246,off-the-shelf,,-25,0,10,0,144
+BCT XACT ADCS,ADCS,0.8701,off-the-shelf,,0,0,-140,0,500
+CU CDH board,avionics,0.0463,modified,,-20,0,40,0,120
+CU EPS + battery + solar panels,power,0.9015,modified,,5,0,-40,0,500
+CU SPS & XS instrument,payload,0.3865,new,,25,-20,135,0,206
+CU thermal radiator + heaters,thermal,0.0026,new,,0,-48,100,0,32
+CU structure + motherboard,structure,0.8560,modified,,0,0,0,0,435
