@@ -19,6 +19,7 @@ written out in the code, checked against hand calculations in `tests/`, and show
 | `aerotools.bolts` | Preloaded bolted joints: torque-preload with friction and torque scatter, bolt and joint stiffness, load factor, tightening, yield, ultimate, gapping and slip margins |
 | `aerotools.mass_budget` | Mass budget with ESA maturity margins (5 / 10 / 20 %) and system margin, CubeSat limits, centre of gravity |
 | `aerotools.cog_uncertainty` | Spacecraft centre-of-gravity uncertainty from component mass margins and position tolerances: worst case, analytical 3σ (RSS) and Monte Carlo, probability of breaking a CoG requirement, components read from a CSV/Excel sheet |
+| `aerotools.inertia` | Inertia tensor about the spacecraft CoG, principal axes, and their uncertainty from mass margins: analytical 3σ, Monte Carlo and mass-only bounds |
 | `aerotools.margins` | Margin of safety, `MoS = allowable / (applied × FOS × design factor) − 1`, ECSS-E-ST-32-10 style |
 
 ## Worked examples
@@ -130,6 +131,28 @@ The cloud is a thin needle along Z: the components are spread along the long axi
 changes move the CoG mostly along it. `docs/minxss_cog_3d.html` is an interactive version
 (rotate and zoom in a browser).
 
+### 7. Moments of inertia and their uncertainty (`inertia_uncertainty`)
+
+Same parts list, plus a box size for each component (or its own inertia read from CAD). When a
+mass changes, the part's own inertia scales with it and the spacecraft CoG moves; both are included.
+Masses are from the MinXSS paper; **positions, box sizes and margins are assumed**, so this shows the
+method, not the real spacecraft's inertia.
+
+```
+Inertia about the spacecraft CoG, CAD axes [1e-3 kg m^2]
+
+Term    Nominal  Analytical 3σ  MC mean   MC 3σ    Mass-only bounds
+Ixx       39.14           2.27    39.12    2.26     35.15 to  43.07
+Iyy       39.16           2.27    39.14    2.26     35.17 to  43.09
+Izz        5.22           0.23     5.22    0.23      4.75 to   5.69
+Ixy        0.08           0.03     0.08    0.03
+Ixz       -2.03           0.25    -2.03    0.25
+Iyz        0.63           0.23     0.63    0.23
+```
+
+Components are uniform boxes aligned with the CAD axes. Off-diagonal terms are tensor components
+(Ixy = −Σ m x y); some CAD tools use the opposite sign.
+
 ## Hand calculations before FEA
 
 These tools are for the stage before a finite element model, and for checking one afterwards:
@@ -160,7 +183,7 @@ These tools are for the stage before a finite element model, and for checking on
 
 ```bash
 pip install -r requirements.txt
-python -m pytest            # 24 tests
+python -m pytest            # 33 tests
 python -m examples.cubesat_strut
 ```
 

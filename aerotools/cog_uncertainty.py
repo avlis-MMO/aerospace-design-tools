@@ -59,12 +59,25 @@ class Component:
     margin: float  # mass uncertainty as a fraction (e.g. 0.10)
     pos_tol: float | tuple = 0.0  # position tolerance [m], one value or per axis
     subsystem: str = ""
+    size: tuple = (0.0, 0.0, 0.0)  # uniform box (a, b, c) [m], used for inertia only; 0 = point mass
+    own_inertia: tuple | None = None  # (Ixx, Iyy, Izz) about its own CoG from CAD [kg m^2]; replaces size
 
     def __post_init__(self):
         if self.mass <= 0:
             raise ValueError(f"{self.name}: mass must be positive")
         if not 0 <= self.margin < 1:
             raise ValueError(f"{self.name}: margin must be a fraction between 0 and 1")
+
+    @property
+    def own_second_moment(self) -> np.ndarray:
+        """Diagonal second moments per unit mass about the part's own CoG [m^2]."""
+        if self.own_inertia is None:
+            return np.asarray(self.size, float) ** 2 / 12
+        i = np.asarray(self.own_inertia, float)
+        j = (i.sum() / 2 - i) / self.mass
+        if (j < -1e-12).any():
+            raise ValueError(f"{self.name}: impossible inertia (one term exceeds the sum of the other two)")
+        return j
 
     @property
     def tol(self) -> np.ndarray:
@@ -185,6 +198,8 @@ def load_csv(path: str | Path) -> list:
     Columns: name, subsystem, mass_kg, maturity, margin_pct, x_mm, y_mm, z_mm, pos_tol_mm
     - margin_pct overrides maturity when filled (e.g. 15 for a 15 % margin).
     - maturity is off-the-shelf / modified / new (5 / 10 / 20 %).
+    Optional, for inertia: size_x_mm, size_y_mm, size_z_mm (uniform box), or
+    ixx_kgmm2, iyy_kgmm2, izz_kgmm2 about the part's own CoG, read from CAD.
     - pos_tol_mm is the 3-sigma position tolerance, the same on all three axes.
     """
     comps = []
@@ -201,5 +216,8 @@ def load_csv(path: str | Path) -> list:
                 position=tuple(float(row[f"{a}_mm"]) / 1000 for a in AXES),
                 margin=margin,
                 pos_tol=float(row.get("pos_tol_mm") or 0) / 1000,
+                size=tuple(float(row.get(f"size_{a}_mm") or 0) / 1000 for a in AXES),
+                own_inertia=(tuple(float(row[f"i{a}{a}_kgmm2"]) * 1e-6 for a in AXES)
+                             if (row.get("ixx_kgmm2") or "").strip() else None),
             ))
     return comps
