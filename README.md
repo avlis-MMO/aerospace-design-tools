@@ -18,6 +18,7 @@ written out in the code, checked against hand calculations in `tests/`, and show
 | `aerotools.beams` | Max moment, shear, stress and deflection for six standard beam cases; first natural frequency, including a cantilever with a tip mass |
 | `aerotools.bolts` | Preloaded bolted joints: torque-preload with friction and torque scatter, bolt and joint stiffness, load factor, tightening, yield, ultimate, gapping and slip margins |
 | `aerotools.mass_budget` | Mass budget with ESA maturity margins (5 / 10 / 20 %) and system margin, CubeSat limits, centre of gravity |
+| `aerotools.cog_uncertainty` | Spacecraft centre-of-gravity uncertainty from component mass margins and position tolerances: worst case, analytical 3σ (RSS) and Monte Carlo, probability of breaking a CoG requirement, components read from a CSV/Excel sheet |
 | `aerotools.margins` | Margin of safety, `MoS = allowable / (applied × FOS × design factor) − 1`, ECSS-E-ST-32-10 style |
 
 ## Worked examples
@@ -79,6 +80,33 @@ Illustrative COTS masses with ESA maturity margins and a 20 % system margin:
 basic 7.35 kg → 8.25 kg with maturity margins → 9.90 kg with system margin, against the 12 kg
 CDS limit, plus the centre of gravity offset from the geometric centre.
 
+### 5. CoG uncertainty with Monte Carlo (`cog_uncertainty_6u`)
+
+Every component's mass has a maturity margin and its position a tolerance, so the spacecraft's
+CoG is uncertain too. Components come from a CSV you can edit in Excel
+(`examples/data/cubesat_6u_components.csv`); the tool compares three methods:
+
+```
+Axis   Nominal      Worst case range   Analytical mean ±3σ  MC mean   MC ±3σ      MC 99.73 % range    Req
+X        +1.8       -4.0 to   +7.5        +1.8 ± 2.0       +1.8      2.0       -0.1 to   +3.9    20
+Y        -2.5       -7.4 to   +2.6        -2.5 ± 1.9       -2.5      1.9       -4.4 to   -0.6    20
+Z       +15.4       +1.2 to  +28.9       +15.4 ± 6.7      +15.4      6.7       +8.4 to  +21.8    45
+
+Biggest contributors to the CoG uncertainty (share of variance):
+  Z: Payload camera 94%, Harness 2%, ADCS unit 2%
+```
+
+![CoG Monte Carlo cloud](docs/cog_uncertainty.png)
+
+- The analytical 3σ and Monte Carlo agree, which validates both.
+- Worst case is about twice as wide as 3σ: it stacks every extreme at once.
+- With `--mode growth` (masses only grow), the mean CoG itself moves by +2.4 mm in Z, towards the
+  new-design payload. A symmetric model would miss that bias.
+- One immature item (the payload camera) drives almost all the Z uncertainty: that is where better
+  mass data, or a balance mass, pays off.
+
+Use your own parts list: `python -m examples.cog_uncertainty_6u my_parts.csv --mode growth --req 20 20 45`
+
 ## Hand calculations before FEA
 
 These tools are for the stage before a finite element model, and for checking one afterwards:
@@ -109,7 +137,7 @@ These tools are for the stage before a finite element model, and for checking on
 
 ```bash
 pip install -r requirements.txt
-python -m pytest            # 16 tests
+python -m pytest            # 23 tests
 python -m examples.cubesat_strut
 ```
 
@@ -117,6 +145,7 @@ python -m examples.cubesat_strut
 
 - ECSS-E-ST-32-10C Rev.2, *Structural factors of safety for spaceflight hardware*
 - ECSS-E-HB-32-23A, *Threaded fasteners handbook*; VDI 2230 Part 1
+- JCGM 100 (GUM) and JCGM 101, *Propagation of distributions using a Monte Carlo method*
 - ESA, *Margin philosophy for science assessment studies*; CubeSat Design Specification rev 14
 - Bruhn, *Analysis and Design of Flight Vehicle Structures*; Roark's *Formulas for Stress and Strain*
 - Shigley, *Mechanical Engineering Design* (columns, bolted joints)

@@ -1,0 +1,14 @@
+name,subsystem,mass_kg,maturity,margin_pct,x_mm,y_mm,z_mm,pos_tol_mm
+6U frame,structure,1.10,off-the-shelf,,0,0,0,1
+Solar panel +X,power,0.30,modified,,55,0,100,3
+Solar panel -X,power,0.30,modified,,-55,0,100,3
+Battery pack,power,0.50,off-the-shelf,,-20,15,-120,2
+EPS board,power,0.15,off-the-shelf,,0,20,-80,2
+OBC,avionics,0.10,off-the-shelf,,0,20,-50,2
+UHF transceiver + antenna,comms,0.25,off-the-shelf,,10,20,-150,3
+S-band transmitter,comms,0.30,modified,,30,-20,-20,3
+ADCS unit,ADCS,1.10,off-the-shelf,,0,-20,-100,2
+Payload camera,payload,2.20,new,,10,0,120,5
+Payload electronics,payload,0.40,new,,-25,-20,50,5
+Harness,harness,0.35,new,15,0,0,0,20
+Brackets and fasteners,structure,0.30,new,,0,0,0,10
