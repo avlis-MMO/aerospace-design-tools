@@ -1,63 +1,107 @@
 # aerospace-design-tools
 
 Small, tested Python tools for the hand calculations a spacecraft mechanical designer does
-every week: sizing struts, checking margins, budgeting mass. Every formula is written out in the
-code, checked against hand calculations in `tests/`, and shown in a worked example.
+every week: sizing struts and booms, checking bolted joints, tracking mass. Every formula is
+written out in the code, checked against hand calculations in `tests/`, and shown in a worked example.
 
 > Built by Gonçalo Silva, spacecraft design engineer. These are personal tools written in my own
 > time on public textbook methods. No employer data or project information is used.
 
 ![Column buckling curve for Al 7075-T6](docs/buckling_curve.png)
 
-## What's in it
+## Modules
 
-| Module | What it does | Status |
-|---|---|---|
-| `aerotools.sections` | Area, second moment and radius of gyration for rod, tube, rectangle and square tube | ✅ |
-| `aerotools.buckling` | Column buckling: Euler for slender columns, Johnson parabola for short ones, end conditions with theoretical and design K factors | ✅ |
-| `aerotools.margins` | Margin of safety, `MoS = allowable / (applied × FOS) − 1`, ECSS-E-ST-32-10 style | ✅ |
-| Bolted joints | Preload, joint stiffness, separation and slip margins (VDI 2230 / ECSS-E-HB-32-23 approach) | 🔜 next |
-| CubeSat mass budget | Subsystem budget with maturity margins (ECSS-E-ST-10-24 / ESA margin philosophy) | 🔜 |
-| Beam bending | Deflection and stress for standard load cases | 🔜 |
+| Module | What it does |
+|---|---|
+| `aerotools.sections` | Area, second moments, radius of gyration and section modulus for rod, tube, rectangle and square tube |
+| `aerotools.buckling` | Column buckling: Euler for slender columns, Johnson parabola for short ones, theoretical and design K factors |
+| `aerotools.beams` | Max moment, shear, stress and deflection for six standard beam cases; first natural frequency, including a cantilever with a tip mass |
+| `aerotools.bolts` | Preloaded bolted joints: torque-preload with friction and torque scatter, bolt and joint stiffness, load factor, tightening, yield, ultimate, gapping and slip margins |
+| `aerotools.mass_budget` | Mass budget with ESA maturity margins (5 / 10 / 20 %) and system margin, CubeSat limits, centre of gravity |
+| `aerotools.margins` | Margin of safety, `MoS = allowable / (applied × FOS × design factor) − 1`, ECSS-E-ST-32-10 style |
 
-## Worked example: CubeSat deployable strut
+## Worked examples
 
-A 300 mm aluminium 7075-T6 strut, fixed at the base and pinned at the tip, carrying 1200 N at
-qualification, with ultimate FOS 1.25 and an early-design factor of 1.25.
+Run any of them from the repository root with `python -m examples.<name>`.
+
+### 1. Deployable strut, buckling (`cubesat_strut`)
+
+300 mm 7075-T6 tube, fixed–pinned, 1200 N, FOS 1.25 × design factor 1.25.
 
 ```
-$ python -m examples.cubesat_strut
-
 Tube (mm)    Mass (g)   KL/r   Regime  P_cr (N)     MoS
 6 x 0.5           7.3    123    Euler       401   -0.79
 8 x 0.5           9.9     90    Euler      1012   -0.46
 8 x 1.0          18.5     96    Euler      1672   -0.11
 10 x 0.5         12.6     71    Euler      2054   +0.10
 10 x 1.0         23.8     75    Euler      3526   +0.88
-
-Lightest passing tube: 10 x 0.5 mm, 12.6 g
 ```
 
-**Takeaway:** for buckling, diameter beats wall thickness. The 10 × 0.5 tube passes at 12.6 g, while
-the 8 × 1.0 tube is heavier (18.5 g) and still fails, because for a thin tube the second moment of area
-grows roughly with diameter cubed (I ≈ π d³ t / 8) while mass grows only linearly with diameter.
+For buckling, diameter beats wall thickness: for a thin tube I ≈ π d³ t / 8, so stiffness grows
+roughly with diameter cubed while mass grows only linearly.
 
-## Theory
+### 2. Sensor boom, frequency and strength (`sensor_boom`)
 
-| | Formula |
-|---|---|
-| Euler critical stress | σ_cr = π²E / (KL/r)² |
-| Transition slenderness | (KL/r)_t = √(2π²E / σ_y) |
-| Johnson (KL/r < transition) | σ_cr = σ_y − σ_y² (KL/r)² / (4π²E) |
-| Margin of safety | MoS = allowable / (applied × FOS × design factor) − 1 |
+250 mm 6061-T6 cantilever tube with a 0.1 kg tip sensor. Requirement: f1 > 100 Hz and a positive
+yield margin at 20 g.
 
-Both curves meet at σ_y / 2 at the transition slenderness; there is a test that checks this.
+```
+Tube (mm)    Mass (g)  f1 (Hz)  Tip defl (mm)  Stress (MPa)  MoS yield
+12 x 1           23.3       41           3.06          62.4      +2.22  < f_req
+16 x 1           31.8       64           1.25          34.2      +4.88  < f_req
+20 x 1           40.3       91           0.63          21.8      +8.20  < f_req
+20 x 2           76.3      115           0.41          14.6     +12.73
+25 x 1           50.9      127           0.32          14.1     +13.19
+30 x 1           61.5      167           0.19          10.0     +19.01
+```
+
+Stiffness drives the design: every tube passes on strength, but only the bigger ones reach 100 Hz.
+Doubling the wall of the 20 mm tube costs 36 g; going to 25 × 1 mm costs 11 g and does better.
+
+### 3. Bracket bolts (`bracket_bolts`)
+
+1.5 kg unit on a bracket with 4 A4-80 bolts into aluminium, 20 g normal + 20 g in-plane at once.
+
+```
+Bolt    Torque   Fp min   Fp max  n*Phi   Yield     Gap    Slip
+M3       0.9Nm     1125     2163   0.16   +0.38   +5.52   +1.22
+M4       2.1Nm     1993     3817   0.17   +0.37  +10.60   +3.19
+M5       4.1Nm     3176     6112   0.17   +0.38  +17.59   +5.87
+```
+
+Note how far apart the minimum and maximum preloads are (about 2×) from friction and torque
+scatter alone: size gapping and slip on the minimum, bolt strength on the maximum.
+Only about 17 % of the external load reaches the bolt; the rest unloads the clamped parts.
+
+### 4. 6U CubeSat mass budget (`cubesat_mass_budget`)
+
+Illustrative COTS masses with ESA maturity margins and a 20 % system margin:
+basic 7.35 kg → 8.25 kg with maturity margins → 9.90 kg with system margin, against the 12 kg
+CDS limit, plus the centre of gravity offset from the geometric centre.
+
+## Hand calculations before FEA
+
+These tools are for the stage before a finite element model, and for checking one afterwards:
+
+1. **Size first.** Pick tube diameters, plate thicknesses and bolt sizes in minutes, and compare
+   options in a loop, instead of meshing each option.
+2. **Find the driver.** The examples show it quickly: frequency, not stress, drives the boom;
+   preload scatter, not the external load, drives the bolts.
+3. **Check the FEA.** A hand calc within ~10–20 % of the FEA result means the model's units,
+   boundary conditions and loads are probably right. A big difference means something is wrong.
+4. **Then use FEA** for what hand calcs cannot do: complex geometry, stress concentrations,
+   load paths through a whole structure, coupled modes, and final verification.
 
 ## Limits (read before using)
 
-- Straight, centrally loaded columns only. No eccentricity, initial bow or combined bending.
-- Global buckling only. **Thin-walled tubes can fail first by local (shell) buckling or crippling**;
-  check D/t separately (e.g. NASA SP-8007).
+- Linear elastic, small deflections, ideal boundary conditions. Real joints are never fully fixed:
+  hand-calc frequencies of "fixed" supports are usually optimistic.
+- Columns: straight and centrally loaded, global buckling only. Thin-walled tubes can fail first by
+  local (shell) buckling or crippling; check D/t separately (e.g. NASA SP-8007).
+- Beams: uniform section, no stress concentrations, average shear only.
+- Bolts: single bolt, simplified VDI 2230 (no thread stripping, no thermal mismatch calculation,
+  both clamped parts of the same material). Get load splits from a proper free-body or FEA for
+  real hardware.
 - Material values are typical handbook values. Use your programme's allowables (MMPDS A/B-basis).
 - Factors of safety vary by programme and verification approach. Use the ones you are given.
 
@@ -65,14 +109,16 @@ Both curves meet at σ_y / 2 at the transition slenderness; there is a test that
 
 ```bash
 pip install -r requirements.txt
-python -m pytest            # 8 tests
+python -m pytest            # 16 tests
 python -m examples.cubesat_strut
 ```
 
 ## References
 
 - ECSS-E-ST-32-10C Rev.2, *Structural factors of safety for spaceflight hardware*
-- Bruhn, *Analysis and Design of Flight Vehicle Structures*, ch. C2
-- Shigley, *Mechanical Engineering Design*, ch. 4 (columns)
+- ECSS-E-HB-32-23A, *Threaded fasteners handbook*; VDI 2230 Part 1
+- ESA, *Margin philosophy for science assessment studies*; CubeSat Design Specification rev 14
+- Bruhn, *Analysis and Design of Flight Vehicle Structures*; Roark's *Formulas for Stress and Strain*
+- Shigley, *Mechanical Engineering Design* (columns, bolted joints)
 
 MIT licence.
