@@ -111,7 +111,8 @@ Use your own parts list: `python -m examples.cog_uncertainty_6u my_parts.csv --m
 
 Component CoGs stay fixed (as placed in CAD), only the masses vary within their margins. Masses
 come from the MinXSS paper (Mason et al., *J. Spacecraft and Rockets*, 2016, Table 1); positions
-are **estimated** from its layout description, and margins are set as if at PDR (5 % flown COTS,
+are **assumed placeholders** (the paper's text does not give them), so the CoG values below show the
+method and are not the real spacecraft's. Margins are hypothetical, set as if at PDR (5 % flown COTS,
 10 % CU heritage boards, 20 % new designs). Envelope and CoG limits from CDS Rev 14.1 (3U).
 
 ```

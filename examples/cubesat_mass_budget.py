@@ -35,7 +35,7 @@ def main() -> None:
     print(f"Spare against limit       {spare:+6.2f} kg  [{'OK' if spare >= 0 else 'OVER'}]")
     x, y, z = budget.centre_of_gravity()
     print(f"\nCoG from geometric centre: x {x*1e3:+.0f} mm, y {y*1e3:+.0f} mm, z {z*1e3:+.0f} mm"
-          "\n(CDS limits for 6U: check your deployer spec, typically within 2 cm in X/Y and 4.5 cm in Z)")
+          "\n(CDS Rev 14.1 limits for 6U: 4.5 cm in X, 2 cm in Y, 7 cm in Z; check your deployer spec)")
 
 
 if __name__ == "__main__":

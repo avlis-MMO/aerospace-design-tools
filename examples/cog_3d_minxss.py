@@ -5,9 +5,9 @@ Data
 Masses and volumes: MinXSS CubeSat Resource Breakdown, Table 1 of
   Mason et al., "Miniature X-Ray Solar Spectrometer (MinXSS) - A Science-Oriented,
   University 3U CubeSat", J. Spacecraft and Rockets 53(2), 2016 (arXiv:1508.05354).
-Component positions: ESTIMATED from the paper's layout description (XACT at one
-  end, instruments looking out of +X, radiator on -Y). The paper does not publish
-  them, so treat the CoG values as illustrative, not as the real spacecraft's.
+Component positions: ASSUMED placeholders. The paper's text does not give them
+  (only that +X faces the Sun and the radiator is on -Y), so the CoG values are
+  illustrative, not the real spacecraft's.
 Margins: hypothetical, as if the spacecraft were at PDR: 5 % for flown COTS units,
   10 % for CU boards with heritage, 20 % for new designs.
 Envelope and CoG limits: CubeSat Design Specification Rev 14.1, 3U:
@@ -181,11 +181,11 @@ def html(comps, volumes, cog, mc, mean, cov, d, mode):
     axis = dict(xaxis_title="X [mm]", yaxis_title="Y [mm]", zaxis_title="Z [mm]")
     fig.update_layout(
         title=dict(text=f"MinXSS 3U CubeSat: CoG uncertainty from mass margins "
-                        f"({len(mc):,} Monte Carlo samples, {mode} model)", x=0.5),
+                        f"({len(mc):,} Monte Carlo samples, {mode} model)<br><sup>Masses from the MinXSS paper; component positions and margins are assumed</sup>", x=0.5),
         scene=dict(aspectmode="data", camera=dict(eye=dict(x=1.8, y=1.4, z=0.6)), **axis),
         scene2=dict(aspectmode="cube", **axis),
         legend=dict(orientation="h", y=-0.05, font=dict(size=10)),
-        margin=dict(l=0, r=0, t=60, b=0), height=760, template="plotly_white")
+        margin=dict(l=0, r=0, t=90, b=0), height=760, template="plotly_white")
     text = fig.to_html(full_html=True, include_plotlyjs=False)
     text = text.replace("<head>", f'<head><meta name="viewport" content="width=device-width, initial-scale=1">'
                                   f'<title>MinXSS CoG uncertainty</title><script src="{PLOTLY_CDN}"></script>', 1)
