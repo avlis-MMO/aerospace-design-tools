@@ -2,7 +2,8 @@
 
 Small, tested Python tools for the hand calculations a spacecraft mechanical designer does
 every week: sizing struts and booms, checking bolted joints, tracking mass. Every formula is
-written out in the code, checked against hand calculations in `tests/`, and shown in a worked example.
+written out in the code and tested, and the main ones are compared with results published by others
+(NASA, ECSS, Bossard, SolidWorks and more).
 
 > Built by Gonçalo Silva, spacecraft design engineer. These are personal tools written in my own
 > time on public textbook methods. No employer data or project information is used.
@@ -20,7 +21,45 @@ written out in the code, checked against hand calculations in `tests/`, and show
 | `aerotools.mass_budget` | Mass budget with ESA maturity margins (5 / 10 / 20 %) and system margin, CubeSat limits, centre of gravity |
 | `aerotools.cog_uncertainty` | Spacecraft centre-of-gravity uncertainty from component mass margins and position tolerances: worst case, analytical 3σ (RSS) and Monte Carlo, probability of breaking a CoG requirement, components read from a CSV/Excel sheet |
 | `aerotools.inertia` | Inertia tensor about the spacecraft CoG, principal axes, and their uncertainty from mass margins: analytical 3σ, Monte Carlo and mass-only bounds |
+| `aerotools.vibration` | Natural frequency of one mass and of flat plates (PCBs), Miles' equation, overall level of a PSD profile, sine displacement |
+| `aerotools.mechanisms` | Helical springs, parallel-blade flexures, strips rolled on a drum, required actuation force to ECSS-E-ST-33-01C |
+| `aerotools.threads` | Pull-out of tapped holes, bearing and shear-out near an edge, Kt of a hole, thread and clearance hole table |
+| `aerotools.tolerances` | Worst-case and RSS stacks, ISO 286 fits up to 80 mm, true position |
+| `aerotools.thermal` | Expansion, mismatch stress, conduction, temperature of a plate in sunlight |
+| `aerotools.orbit_power` | Eclipse time, sun-synchronous tilt, array power and battery size for a first power budget |
 | `aerotools.margins` | Margin of safety, `MoS = allowable / (applied × FOS × design factor) − 1`, ECSS-E-ST-32-10 style |
+
+## Compared with published results
+
+`python -m examples.validation` solves cases published by others. The same cases run as tests, so a
+change that breaks one of them is caught. Links to every source are in `examples/validation.py`.
+
+```
+Case                                  Published  aerotools  Unit      Diff  Source
+Bolt M12 8.8: preload at 93 Nm             41.9     41.067  kN       -2.0%  Bossard T-053, VDI 2230:2015
+Bolt M12 8.8: use of yield                  0.9    0.88142  -        -2.1%  Bossard T-053, VDI 2230:2015
+Column buckling, 10 x 20 mm steel        3289.9     3289.9  N        -0.0%  Byjus, solved exercise
+Cantilever, first frequency              181.17     181.28  Hz       +0.1%  SolidWorks verification problem
+Mass on a spring                          6.637     6.6339  Hz       -0.0%  STAAD.Pro verification problem
+Steel plate, first frequency               5.94     5.9408  Hz       +0.0%  SolidWorks, after Leissa NASA SP-160
+Circuit board, first frequency            613.7     613.16  Hz       -0.1%  Tom Irvine, enDAQ
+Random vibration, Miles                   7.109     7.1092  g rms    +0.0%  Machine Design, vibration guide part II
+GEVS acceptance profile                      10     9.9954  g rms    -0.0%  NASA GSFC-STD-7000B, table 2.4-3
+GEVS qualification profile                 14.1     14.136  g rms    +0.3%  NASA GSFC-STD-7000B, table 2.4-3
+Spring rate                                14.8     14.752  N/mm     -0.3%  Cambridge University, spring example
+Spring stress at 560 N                      625     623.89  MPa      -0.2%  Cambridge University, spring example
+Black plate in sunlight                     394     394.04  K        +0.0%  NASA Glenn, flat plate in low Earth orbit
+Orbit period, 705 km                       98.9     98.878  min      -0.0%  NASA EOS, orbit at 705 km
+Sun-synchronous tilt, 705 km               98.2     98.208  deg      +0.0%  NASA EOS, orbit at 705 km
+Hole in a plate, Kt at d/W = 0.5          2.125     2.1559  -        +1.5%  Heywood's formula, another fit to the same data
+```
+
+The ISO 286 shaft limits, ISO 273 clearance holes and tap drills are also tested against published
+tables. The two bolt values differ by 2 % because Bossard does not state which clearance hole and
+bearing diameters it used; this library uses the medium hole.
+
+This comparison found a real error: the stress while tightening used elastic torsion, while VDI 2230
+takes the thread as fully plastic. It overestimated the stress, so the suggested torques were too low.
 
 ## Worked examples
 
@@ -66,9 +105,9 @@ Doubling the wall of the 20 mm tube costs 36 g; going to 25 × 1 mm costs 11 g a
 
 ```
 Bolt    Torque   Fp min   Fp max  n*Phi   Yield     Gap    Slip
-M3       0.9Nm     1125     2163   0.16   +0.38   +5.52   +1.22
-M4       2.1Nm     1993     3817   0.17   +0.37  +10.60   +3.19
-M5       4.1Nm     3176     6112   0.17   +0.38  +17.59   +5.87
+M3       1.0Nm     1250     2404   0.16   +0.24   +6.24   +1.50
+M4       2.2Nm     2088     3999   0.17   +0.31  +11.15   +3.40
+M5       4.4Nm     3408     6559   0.17   +0.29  +18.95   +6.40
 ```
 
 Note how far apart the minimum and maximum preloads are (about 2×) from friction and torque
@@ -173,9 +212,13 @@ These tools are for the stage before a finite element model, and for checking on
 - Columns: straight and centrally loaded, global buckling only. Thin-walled tubes can fail first by
   local (shell) buckling or crippling; check D/t separately (e.g. NASA SP-8007).
 - Beams: uniform section, no stress concentrations, average shear only.
-- Bolts: single bolt, simplified VDI 2230 (no thread stripping, no thermal mismatch calculation,
-  both clamped parts of the same material). Get load splits from a proper free-body or FEA for
+- Bolts: single bolt, simplified VDI 2230 (no thermal preload change, both clamped parts of the same
+  material). Check thread stripping separately with `aerotools.threads`.
+  Get load splits from a proper free-body or FEA for
   real hardware.
+- Vibration: Miles' equation is for one dominant mode and a flat spectrum around it. A PCB on corner
+  screws is softer than the simply supported plate.
+- Orbit and power: circular orbit, cylindrical shadow, array always facing the sun, no margin included.
 - Material values are typical handbook values. Use your programme's allowables (MMPDS A/B-basis).
 - Factors of safety vary by programme and verification approach. Use the ones you are given.
 
@@ -183,13 +226,15 @@ These tools are for the stage before a finite element model, and for checking on
 
 ```bash
 pip install -r requirements.txt
-python -m pytest            # 33 tests
+python -m pytest            # 105 tests
 python -m examples.cubesat_strut
 ```
 
 ## References
 
 - ECSS-E-ST-32-10C Rev.2, *Structural factors of safety for spaceflight hardware*
+- ECSS-E-ST-33-01C Rev.2, *Mechanisms*
+- NASA RP-1228, *Fastener Design Manual*; NASA GSFC-STD-7000B (GEVS)
 - ECSS-E-HB-32-23A, *Threaded fasteners handbook*; VDI 2230 Part 1
 - Mason et al., *MinXSS: A Science-Oriented, University 3U CubeSat*, JSR 53(2), 2016 (arXiv:1508.05354)
 - JCGM 100 (GUM) and JCGM 101, *Propagation of distributions using a Monte Carlo method*

@@ -27,7 +27,8 @@ load Fa and a shear load Fs acting on the joint.
        slip:           MoS = mu_s n_int F_clamp,min / (Fs FOS_slip) - 1,
                        F_clamp,min = F_p,min - (1 - n Phi) Fa
    The preload itself is also checked: combined tension + thread torsion
-   (von Mises) at max preload must stay below yield.
+   (von Mises) at max preload must stay below yield. VDI 2230 takes the torsion as fully
+   plastic over the section, tau = T_thread / (pi d0^3 / 12), d0 = (d2 + d3) / 2.
 """
 from dataclasses import dataclass
 import math
@@ -43,6 +44,7 @@ THREADS = {
 BOLT_MATERIALS = {
     #           Rp0.2 [Pa], Rm [Pa], E [Pa]
     "A4-80": (600e6, 800e6, 193e9),
+    "8.8": (640e6, 800e6, 205e9),
     "12.9": (1100e6, 1220e6, 205e9),
     "Ti6Al4V": (830e6, 900e6, 114e9),
 }
@@ -116,7 +118,7 @@ class BoltJoint:
         d0 = (self.d2 + self.d3) / 2
         t_thread = f * (0.16 * self.pitch + 0.58 * self.d2 * self.mu_thread[0])
         sigma = f / self.stress_area
-        tau = t_thread / (math.pi * d0**3 / 16)
+        tau = t_thread / (math.pi * d0**3 / 12)  # fully plastic torsion, as in VDI 2230
         return math.sqrt(sigma**2 + 3 * tau**2) / BOLT_MATERIALS[self.material][0]
 
     def max_torque(self, utilisation: float = 0.9) -> float:
